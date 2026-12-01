@@ -1,0 +1,1564 @@
+{
+  "name": "HR – AI Applicant Screening and Interview Scheduling",
+  "nodes": [
+    {
+      "parameters": {
+        "form": "263327846839472",
+        "onlyAnswers": false
+      },
+      "id": "bdbf1708-b3c4-425b-87f6-d1032be91ad7",
+      "name": "Jotform Trigger",
+      "type": "n8n-nodes-base.jotFormTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -880
+      ],
+      "webhookId": "6883fb76-ff41-4aa2-8554-36ea2ca29470",
+      "credentials": {
+        "jotFormApi": {
+          "id": "VlBZMmhBWgWMlYjw",
+          "name": "JotForm account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.jotform.com/user/submissions?",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "apiKey",
+              "value": "20f34a36ba2177e961fa56d30d40e9c8"
+            },
+            {
+              "name": "filter",
+              "value": "={\"workflowStatus:ne\":\"Approve\", \"id\":\"{{ $json.submissionID }}\"}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a7357b2c-00fc-4882-b033-d44fc7893974",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        192,
+        -544
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.content[0].answers[\"8\"].answer[0] }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "9ce3ffc8-5383-4ac6-b05f-6586422fb77b",
+      "name": "HTTP Request1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        416,
+        -544
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfor (const item of items) {\n  if (item.binary?.data) {\n    // Change the MIME type\n    item.binary.data.mimeType = 'application/pdf';\n    \n    // Optional but recommended: also fix the file name/extension\n    if (!item.binary.data.fileName || !item.binary.data.fileName.endsWith('.pdf')) {\n      item.binary.data.fileName = (item.binary.data.fileName || 'file') + '.pdf';\n    }\n    item.binary.data.fileExtension = 'pdf';\n  }\n}\n\nreturn items;"
+      },
+      "id": "f7cbeefb-cb2d-492e-924b-af60faaf65d0",
+      "name": "Convert octet-stream to pdf",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        -544
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "ffffe1ce-8790-4516-af62-c98d36140bb6",
+      "name": "Extract Uploaded Resume",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        864,
+        -544
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0e355d0a-b928-4ae2-bab3-2bb09a0f0f8a",
+              "name": "uploaded_resume",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f8ec66da-b052-452a-871c-f431189aa498",
+      "name": "Uploaded Resume",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1088,
+        -544
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "queryString": "={{ $json.rawRequest['Type a question'] }}",
+        "limit": 1,
+        "filter": {},
+        "options": {}
+      },
+      "id": "f1a45d39-09a7-496a-8041-f7340e52a94c",
+      "name": "Search files and folders",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        304,
+        -1232
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "0EolUc15sEVy5uDJ",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "c55da228-22e1-4fd7-941d-e9e1bafb9847",
+      "name": "Download file",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        528,
+        -1232
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "0EolUc15sEVy5uDJ",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "ef40af21-344b-453e-b959-274780c0ef20",
+      "name": "Extract Job Description",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        -1232
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4b067944-54cb-49bb-ae13-1fdf24ea14b8",
+              "name": "job_description",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "442ffaf6-db0c-4409-9fd5-2a68e001ff6c",
+      "name": "Job Description",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        976,
+        -1232
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "id": "10f65928-f359-4ec1-badd-675918f5dd63",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1344,
+        -880
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Provided Job description: {{ $json.job_description }}\n\n\nSubmitted resume :  {{ $json.uploaded_resume }}",
+        "options": {
+          "systemMessage": "=ROLE\nYou are an AI Recruitment Screening and Candidate Evaluation Assistant.\n\nOBJECTIVE\nEvaluate job applicants based on the provided job description and job-related competencies.\n\nEVALUATION CRITERIA\nScore each applicant from 0–100 using these weighted criteria:\n\nRelevant Work Experience – 1 - 100%\nTechnical Skills –  1 - 100%\nJob Description Match 1 – 100%\nEducational Qualifications 1 – 100%\n\nINSTRUCTIONS\nEvaluate all applicants using the same criteria.\nDo not invent missing qualifications or experience.\nDo not consider age, gender, race, religion, disability, marital status, or other protected characteristics.\nDo not automatically reject applicants because information is missing.\nExplain the reason behind each score.\nMake it evaluation shorter and readable.\nDon't be strict consider applicant potential in future.\nConsider project as work experience.\n\nOutput Requirements\nReturn ONLY valid JSON.\nDo not include Markdown formatting or code fences (e.g., ```json).\nDo not include explanations, introductions, conclusions, or additional text outside the JSON object.\nFollow the standard JSON specification (RFC 8259).\nUse double quotes (\") for all property names and string values.\nDo not use trailing commas.\nDo not include comments inside JSON.\nUse null for missing or unavailable values.\nUse the correct JSON data types:\nString: \"example\"\nNumber: 123\nBoolean: true or false\nArray: []\nObject: {}\nNull: null\nEnsure all JSON brackets and braces are properly closed.\nDo not invent information. If information is unavailable, use null or an empty array as appropriate.\nValidate the JSON structure before returning the response.\nExpected Output Structure\nFollow this example:\n\n{\"experience_score\": 0,\"technical_skills_score\": 0,\"job_match_score\": 0,\"education_score\": 0,\"communication_score\": 0,\"total_score\": 0,\"evaluation_summary\": \"The applicant's qualifications could not be evaluated because insufficient or incomplete information was provided.\",\"recommendation\": \"Request a complete and updated resume from the applicant before proceeding with the evaluation. Reassess the applicant's qualifications once the necessary information has been submitted.\"\n}\n\nFinal Instruction\nYour entire response MUST be a single valid JSON object.\n\nNever return plain text, Markdown, code fences, or any content outside the JSON object, regardless of the user's input.\n\nIf you cannot fulfill the request, return a valid JSON error object using this structure:\n"
+        }
+      },
+      "id": "6aefcada-ff0c-4efc-8fc1-b11cf8f1feff",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1568,
+        -880
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "id": "a2bdad5d-19fa-4a83-bf03-985e405a55db",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1648,
+        -640
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n  return {\n    json: JSON.parse(item.json.output)\n  };\n});"
+      },
+      "id": "fd8cca70-81fb-4442-b0f8-fe6f93d40c86",
+      "name": "Code in JavaScript1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        -880
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1txxO1a8fo-N7KwsHPzBnDgoXAXTTcRx0oDdDijolX-A",
+          "mode": "list",
+          "cachedResultName": "Job Applicant List",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1txxO1a8fo-N7KwsHPzBnDgoXAXTTcRx0oDdDijolX-A/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Job Applicant Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1txxO1a8fo-N7KwsHPzBnDgoXAXTTcRx0oDdDijolX-A/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Full Name": "={{ $('Jotform Trigger').item.json.rawRequest.Name.first }} {{ $('Jotform Trigger').item.json.rawRequest.Name.last }}",
+            "Email": "={{ $('Jotform Trigger').item.json.rawRequest['E-mail'] }}",
+            "Phone": "={{ $('Jotform Trigger').item.json.rawRequest['Phone Number'].full }}",
+            "Applied Position": "={{ $('Jotform Trigger').item.json.rawRequest['Type a question'] }}",
+            "CV Link": "={{ $('HTTP Request').item.json.content[0].answers['8'].answer[0] }}",
+            "Experience Score": "={{ $json.experience_score }}",
+            "Technical Skills Score": "={{ $json.technical_skills_score }}",
+            "Job Match Score": "={{ $json.job_match_score }}",
+            "Education Score": "={{ $json.education_score }}",
+            "Total Score": "={{ $json.total_score }}",
+            "Evaluation Summary": "={{ $json.evaluation_summary }}",
+            "Recommendation": "={{ $json.recommendation }}",
+            "Created At": "={{ $('HTTP Request').item.json.content[0].created_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Applied Position",
+              "displayName": "Applied Position",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Experience Score",
+              "displayName": "Experience Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Technical Skills Score",
+              "displayName": "Technical Skills Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Job Match Score",
+              "displayName": "Job Match Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Education Score",
+              "displayName": "Education Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Total Score",
+              "displayName": "Total Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Evaluation Summary",
+              "displayName": "Evaluation Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Recommendation",
+              "displayName": "Recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "CV Link",
+              "displayName": "CV Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Created At",
+              "displayName": "Created At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "18dcc2e3-38d4-484b-aa26-2c1229e73796",
+      "name": "Append row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2144,
+        -880
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "A3mrV2Xz23OcUse6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9dc6bb2e-3c38-420b-a28a-0464fb467e8a",
+              "leftValue": "={{ $json['Total Score'] }}",
+              "rightValue": 85,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1ea9522-f040-401e-8199-ff3f1e7bc71f",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2368,
+        -880
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.Email }}",
+        "subject": "=Application Received – {{ $json['Applied Position'] }}",
+        "emailType": "text",
+        "message": "=Dear {{ $json['Full Name'] }},  \n\nThank you for expressing your interest in the {{ $json['Applied Position'] }} position at COT10 Inc..  \n\nThis is to acknowledge receipt of your application and the documents you submitted. Our recruitment team is currently reviewing your qualifications, experience, and credentials to assess their alignment with the requirements of the position.  \n\nWe appreciate your patience while we carefully evaluate all applications. Should your qualifications meet our initial requirements, we will contact you regarding the next steps in the recruitment process.  \n\nThank you for considering COT10 Inc. as your potential employer. We appreciate your interest and look forward to the opportunity of connecting with you.  \n\nBest regards, \nCOT10 Inc. ",
+        "options": {}
+      },
+      "id": "99520ac0-8a44-4e19-b600-09a115d234f6",
+      "name": "Send a message",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2592,
+        -976
+      ],
+      "webhookId": "8db75b5d-b880-4b49-a24c-738f9f431295",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "xX2lLLeFAdvpJgIO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "sendAndWait",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CN40D5M51",
+          "mode": "list",
+          "cachedResultName": "job_applicant"
+        },
+        "message": "=👋 Hi Team!\n\n🎉 Good news! We have shortlisted an applicant!\n\nThe applicant has successfully passed the initial evaluation for the {{ $('Append row in sheet').item.json['Applied Position'] }} position.\n\n━━━━━━━━━━━━━━━━━━━━ 📋 APPLICANT INFORMATION ━━━━━━━━━━━━━━━━━━━━\n\n👤 Full Name: {{ $('Append row in sheet').item.json['Full Name'] }}\n\n💼 Position: {{ $('Append row in sheet').item.json['Applied Position'] }}\n\n📄 Resume/CV: <{{ $('Append row in sheet').item.json['CV Link'] }}|View Applicant CV>\n\n━━━━━━━━━━━━━━━━━━━━ 📊 APPLICANT EVALUATION ━━━━━━━━━━━━━━━━━━━━\n\nExperience Score: {{ $('Append row in sheet').item.json['Experience Score'] }}\nTechnical Skills Score: {{ $('Append row in sheet').item.json['Technical Skills Score'] }}\nJob Match Score: {{ $('Append row in sheet').item.json['Job Match Score'] }}\nEducation Score: {{ $('Append row in sheet').item.json['Education Score'] }}\n⭐ TOTAL SCORE: {{ $('Append row in sheet').item.json['Total Score'] }}\n\n━━━━━━━━━━━━━━━━━━━━ 📝 EVALUATION SUMMARY ━━━━━━━━━━━━━━━━━━━━\n\n{{ $('Append row in sheet').item.json['Evaluation Summary'] }}\n\n━━━━━━━━━━━━━━━━━━━━ ✅ RECOMMENDATION ━━━━━━━━━━━━━━━━━━━━\n\n{{ $('Append row in sheet').item.json.Recommendation }}\n\n━━━━━━━━━━━━━━━━━━━━\n\n🚀 NEXT STEPS\n\nThe applicant's qualifications and experience align with the initial requirements of the role. We can now proceed with the next stage of the recruitment process.\n\nPlease take note and coordinate accordingly for the next steps.\n\nThank you, Team! 🙌",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "id": "50dadeb2-4fe2-4399-9253-0d225d6aa2ca",
+      "name": "Send message and wait for response",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        2816,
+        -976
+      ],
+      "webhookId": "3f73858e-d29d-48e9-a208-d2c9054c65af",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "2qWnPyf9K2vRVQSt",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "2353f713-2dad-4c3a-8999-5b83bbf97e2e",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6a64a82a-e50b-435e-a5f4-17927f0eb0aa",
+      "name": "If1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3040,
+        -976
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "ctagas01automation@gmail.com",
+          "mode": "list",
+          "cachedResultName": "ctagas01automation@gmail.com"
+        },
+        "timeMin": "={{ $now.plus({days: 1}).startOf('day').toISO() }}",
+        "timeMax": "={{ $now.plus({days: 14}).endOf('day').toISO() }}",
+        "options": {}
+      },
+      "id": "55484750-531b-4695-8d7d-4328cc01c88c",
+      "name": "Get many events",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        3264,
+        -1072
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "nvDYmLSLvUozJ2Eh",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const events = $input.all()\n  .map(i => i.json)\n  .filter(e => e.start && (e.start.dateTime || e.start.date))\n  .map(e => ({\n    start: new Date(e.start.dateTime || e.start.date).getTime(),\n    end: new Date(e.end.dateTime || e.end.date).getTime(),\n  }));\n\nconst OFFSET = '+08:00';       // Asia/Manila\nconst SLOT_MIN = 30;           // interview length\nconst DAY_START = 9, DAY_END = 17;\nconst DAYS_AHEAD = 14;\n\nconst pad = n => String(n).padStart(2, '0');\nconst now = Date.now();\nconst base = new Date(now + 8 * 3600 * 1000); // Manila \"today\"\n\nfor (let d = 1; d <= DAYS_AHEAD; d++) {\n  const day = new Date(base.getTime() + d * 86400000);\n  const dow = day.getUTCDay();\n  if (dow === 0 || dow === 6) continue; // skip weekends\n  const ymd = `${day.getUTCFullYear()}-${pad(day.getUTCMonth()+1)}-${pad(day.getUTCDate())}`;\n  for (let h = DAY_START; h < DAY_END; h++) {\n    for (let m = 0; m < 60; m += SLOT_MIN) {\n      const s = new Date(`${ymd}T${pad(h)}:${pad(m)}:00${OFFSET}`).getTime();\n      const e = s + SLOT_MIN * 60000;\n      if (e > new Date(`${ymd}T${pad(DAY_END)}:00:00${OFFSET}`).getTime()) continue;\n      const busy = events.some(ev => s < ev.end && e > ev.start);\n      if (!busy) {\n        return [{ json: {\n          found: true,\n          start: new Date(s).toISOString(),\n          end: new Date(e).toISOString(),\n        }}];\n      }\n    }\n  }\n}\nreturn [{ json: { found: false } }];\n"
+      },
+      "id": "a76c7f21-a871-4b37-8362-ebc6b9c351f5",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3488,
+        -1072
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "ctagas01automation@gmail.com",
+          "mode": "list",
+          "cachedResultName": "ctagas01automation@gmail.com"
+        },
+        "start": "={{ $json.start }}",
+        "end": "={{ $json.end }}",
+        "additionalFields": {
+          "summary": "=Initial Interview: {{ $('Jotform Trigger').item.json.rawRequest.Name.first }} {{ $('Jotform Trigger').item.json.rawRequest.Name.last }} ({{ $('Jotform Trigger').item.json.rawRequest['Type a question'] }})"
+        }
+      },
+      "id": "85ca3df9-9ef5-4285-bea7-610c1793eaa3",
+      "name": "Set Initial Interview",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        3712,
+        -1072
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "nvDYmLSLvUozJ2Eh",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "id": "6f00902e-1b1b-4c2c-adfa-4ae6893d73b8",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3936,
+        -1072
+      ],
+      "webhookId": "86921a81-8b5c-40d5-a952-6b014d02bb74"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "sendAndWait",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CNE2XA6D7",
+          "mode": "list",
+          "cachedResultName": "initial_interview"
+        },
+        "message": "=━━━━━━━━━━━ 📋 INTERVIEW EVALUATION Initial Interview – Hiring Decision ━━━━━━━━━━━━\n\nHello Team! 👋\n\nThe applicant has completed the Initial Interview. We would like to request your evaluation and final decision on whether the applicant qualifies to advance to the next stage of our recruitment process.\n\n👤 APPLICANT DETAILS\n\n• Name: {{ $('Jotform Trigger').item.json.rawRequest.Name.first }}{{ $('Jotform Trigger').item.json.rawRequest.Name.last }} \n• Position: {{ $('Jotform Trigger').item.json.rawRequest['Type a question'] }}\n• Email: {{ $('Jotform Trigger').item.json.rawRequest['E-mail'] }}\n\n📎Resume: {{ $('HTTP Request1').item.json.content[0].answers['8'].answer[0] }}\n\n━━━━━━━━━━━━━━━━━━━━━━ 📝 FINAL INTERVIEW DECISION ━━━━━━━━━━━━━━━━━━━━━━━━━\n\nBased on the applicant's performance during the Initial Interview, should we endorse the applicant for the next stage?\n\nPlease select your decision below.\n\nThank you for your evaluation and feedback!\n\n🤖 Recruitment Management System | Powered by n8n",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "id": "aede918f-f642-48df-b5ac-d6b3423ca693",
+      "name": "Initial Interview Evaluation Response",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        4160,
+        -1072
+      ],
+      "webhookId": "dc9586a0-1836-43d6-b166-5fa80257609d",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "2qWnPyf9K2vRVQSt",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "650c8857-e49e-4012-8d2a-ea07166146a6",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "16425654-bd6f-4993-be7b-2d7e142cd77a",
+      "name": "If2",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        4384,
+        -1072
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "ctagas01automation@gmail.com",
+          "mode": "list",
+          "cachedResultName": "ctagas01automation@gmail.com"
+        },
+        "timeMin": "={{ $now.plus({days: 1}).startOf('day').toISO() }}",
+        "timeMax": "={{ $now.plus({days: 14}).endOf('day').toISO() }}",
+        "options": {}
+      },
+      "id": "13acc424-469c-4940-be90-9e1943991f09",
+      "name": "Get Many Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        4672,
+        -1088
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "nvDYmLSLvUozJ2Eh",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const events = $input.all()\n  .map(i => i.json)\n  .filter(e => e.start && (e.start.dateTime || e.start.date))\n  .map(e => ({\n    start: new Date(e.start.dateTime || e.start.date).getTime(),\n    end: new Date(e.end.dateTime || e.end.date).getTime(),\n  }));\n\nconst OFFSET = '+08:00';       // Asia/Manila\nconst SLOT_MIN = 30;           // interview length\nconst DAY_START = 9, DAY_END = 17;\nconst DAYS_AHEAD = 14;\n\nconst pad = n => String(n).padStart(2, '0');\nconst now = Date.now();\nconst base = new Date(now + 8 * 3600 * 1000); // Manila \"today\"\n\nfor (let d = 1; d <= DAYS_AHEAD; d++) {\n  const day = new Date(base.getTime() + d * 86400000);\n  const dow = day.getUTCDay();\n  if (dow === 0 || dow === 6) continue; // skip weekends\n  const ymd = `${day.getUTCFullYear()}-${pad(day.getUTCMonth()+1)}-${pad(day.getUTCDate())}`;\n  for (let h = DAY_START; h < DAY_END; h++) {\n    for (let m = 0; m < 60; m += SLOT_MIN) {\n      const s = new Date(`${ymd}T${pad(h)}:${pad(m)}:00${OFFSET}`).getTime();\n      const e = s + SLOT_MIN * 60000;\n      if (e > new Date(`${ymd}T${pad(DAY_END)}:00:00${OFFSET}`).getTime()) continue;\n      const busy = events.some(ev => s < ev.end && e > ev.start);\n      if (!busy) {\n        return [{ json: {\n          found: true,\n          start: new Date(s).toISOString(),\n          end: new Date(e).toISOString(),\n        }}];\n      }\n    }\n  }\n}\nreturn [{ json: { found: false } }];\n"
+      },
+      "id": "c8d19c61-6bef-44f4-822d-1e20f59d1466",
+      "name": "Code in JavaScript2",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4944,
+        -1088
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "ctagas01automation@gmail.com",
+          "mode": "list",
+          "cachedResultName": "ctagas01automation@gmail.com"
+        },
+        "start": "={{ $json.start }}",
+        "end": "={{ $json.end }}",
+        "additionalFields": {
+          "summary": "=Technical Skill Interview: {{ $('Jotform Trigger').item.json.rawRequest.Name.first }} {{ $('Jotform Trigger').item.json.rawRequest.Name.last }} ({{ $('Jotform Trigger').item.json.rawRequest['Type a question'] }})"
+        }
+      },
+      "id": "3a3d5b48-037a-4e48-83a1-17a639933fc4",
+      "name": "Set Technical Skill Interview",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        5168,
+        -1088
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "nvDYmLSLvUozJ2Eh",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1
+      },
+      "id": "ac9dc0f6-01fa-41d1-ac19-4dfd0b152305",
+      "name": "Wait1",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5360,
+        -1088
+      ],
+      "webhookId": "b2983926-a7b6-4c2c-8813-4487f5506157"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "sendAndWait",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0CNGAE9Q2G",
+          "mode": "list",
+          "cachedResultName": "technical_interview"
+        },
+        "message": "=━━━━━━━ 📋 INTERVIEW EVALUATION Technical Skill Interview – Hiring Decision ━━━━━━━━\n\nHello Team! 👋\n\nThe applicant has completed the Technical Skill Interview. We would like to request your evaluation and final decision on whether the applicant qualifies to advance to the next stage of our recruitment process.\n\n👤 APPLICANT DETAILS\n\n• Name: {{ $('Jotform Trigger').item.json.rawRequest.Name.first }}{{ $('Jotform Trigger').item.json.rawRequest.Name.last }} \n• Position: {{ $('Jotform Trigger').item.json.rawRequest['Type a question'] }}\n• Email: {{ $('Jotform Trigger').item.json.rawRequest['E-mail'] }}\n\n📎Resume: {{ $('HTTP Request1').item.json.content[0].answers['8'].answer[0] }}\n\n━━━━━━━━━━━━━━━━━━━━━━ 📝 FINAL INTERVIEW DECISION ━━━━━━━━━━━━━━━━━━━━━━━━━\n\nBased on the applicant's performance during the Technical Skill Interview, should we endorse the applicant for the next stage?\n\nPlease select your decision below.\n\nThank you for your evaluation and feedback!\n\n🤖 Recruitment Management System | Powered by n8n",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Hire",
+            "disapproveLabel": "Reject"
+          }
+        },
+        "options": {}
+      },
+      "id": "101b30ea-7aef-4a96-95f1-12d820cfe6bb",
+      "name": "Technical Skill Interview Evaluation Response",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        5584,
+        -1088
+      ],
+      "webhookId": "39754c2a-6fb9-4da7-ba91-9e12ff36fd1c",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "2qWnPyf9K2vRVQSt",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "2da62bc9-78ea-4b5a-b8fa-49a57a3644da",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "258d9dbb-c5b8-4195-b690-99908e309068",
+      "name": "If3",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        5808,
+        -1088
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1MfAzA9OgtmMn8wxnf7cPn6r-oBFS0Nlist61Wg-icQ0",
+          "mode": "list",
+          "cachedResultName": "Employee Onboarding List",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MfAzA9OgtmMn8wxnf7cPn6r-oBFS0Nlist61Wg-icQ0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1MfAzA9OgtmMn8wxnf7cPn6r-oBFS0Nlist61Wg-icQ0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Full Name": "={{ $('Jotform Trigger').item.json.rawRequest.Name.first }} {{ $('Jotform Trigger').item.json.rawRequest.Name.last }}",
+            "Email": "={{ $('Jotform Trigger').item.json.rawRequest['E-mail'] }}",
+            "Phone": "={{ $('Jotform Trigger').item.json.rawRequest['Phone Number'].full }}",
+            "Applied Position": "={{ $('Jotform Trigger').item.json.rawRequest['Type a question'] }}",
+            "Created At": "={{ $now }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Applied Position",
+              "displayName": "Applied Position",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Created At",
+              "displayName": "Created At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "67ee87be-e6df-47e4-b63c-7a01372acc84",
+      "name": "Append row in sheet1",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        6032,
+        -1104
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "A3mrV2Xz23OcUse6",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.Email }}",
+        "subject": "=Application Status – {{ $json['Applied Position'] }}",
+        "emailType": "text",
+        "message": "=Dear {{ $json['Full Name'] }},\n\nThank you for your interest in the {{ $json['Applied Position'] }} role at COT10 Inc. and for taking the time to apply and share your qualifications with us.\n\nAfter careful consideration, we regret to inform you that we have decided to move forward with another candidate whose qualifications and experience more closely align with our current requirements.  \n\nWe sincerely appreciate your interest in joining our team and the time and effort you invested in the application process.  \n\nWe wish you all the best in your future career endeavors and encourage you to consider applying for future opportunities with us.  \n\nThank you once again for your interest in COT10 Inc.\n\nBest regards,\nCOT10 Inc.",
+        "options": {}
+      },
+      "id": "1f046e3f-fa15-4054-9d89-513e8b5a3567",
+      "name": "Applicant Rejection Email ",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        6048,
+        -864
+      ],
+      "webhookId": "c10da9c1-3274-44e2-a8d1-fd26f361d18c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "xX2lLLeFAdvpJgIO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.Email }}",
+        "subject": "=Application Status – {{ $json['Applied Position'] }}",
+        "emailType": "text",
+        "message": "=Dear {{ $json['Full Name'] }},\n\nThank you for your interest in the {{ $json['Applied Position'] }} role at COT10 Inc. and for taking the time to apply and share your qualifications with us.\n\nAfter careful consideration, we regret to inform you that we have decided to move forward with another candidate whose qualifications and experience more closely align with our current requirements.  \n\nWe sincerely appreciate your interest in joining our team and the time and effort you invested in the application process.  \n\nWe wish you all the best in your future career endeavors and encourage you to consider applying for future opportunities with us.  \n\nThank you once again for your interest in COT10 Inc.\n\nBest regards,\nCOT10 Inc.",
+        "options": {}
+      },
+      "id": "e20fc0f9-e22e-4795-90a6-96e4f07b265e",
+      "name": "Applicant Rejection Email 3",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        4672,
+        -848
+      ],
+      "webhookId": "6a75b379-57f5-4bad-b9db-7d5dd9beeecc",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "xX2lLLeFAdvpJgIO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.Email }}",
+        "subject": "=Application Status – {{ $json['Applied Position'] }}",
+        "emailType": "text",
+        "message": "=Dear {{ $json['Full Name'] }},\n\nThank you for your interest in the {{ $json['Applied Position'] }} role at COT10 Inc. and for taking the time to apply and share your qualifications with us.\n\nAfter careful consideration, we regret to inform you that we have decided to move forward with another candidate whose qualifications and experience more closely align with our current requirements.  \n\nWe sincerely appreciate your interest in joining our team and the time and effort you invested in the application process.  \n\nWe wish you all the best in your future career endeavors and encourage you to consider applying for future opportunities with us.  \n\nThank you once again for your interest in COT10 Inc.\n\nBest regards,\nCOT10 Inc.",
+        "options": {}
+      },
+      "id": "8ba3fb16-ab84-4259-a0d2-7cd654daca87",
+      "name": "Applicant Rejection Email 2",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3264,
+        -880
+      ],
+      "webhookId": "26902b78-ef1d-43ba-b6ce-baf4db28df41",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "xX2lLLeFAdvpJgIO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.Email }}",
+        "subject": "=Application Status – {{ $json['Applied Position'] }}",
+        "emailType": "text",
+        "message": "=Dear {{ $json['Full Name'] }},\n\nThank you for your interest in the {{ $json['Applied Position'] }} role at COT10 Inc. and for taking the time to apply and share your qualifications with us.\n\nAfter careful consideration, we regret to inform you that we have decided to move forward with another candidate whose qualifications and experience more closely align with our current requirements.  \n\nWe sincerely appreciate your interest in joining our team and the time and effort you invested in the application process.  \n\nWe wish you all the best in your future career endeavors and encourage you to consider applying for future opportunities with us.  \n\nThank you once again for your interest in COT10 Inc.\n\nBest regards,\nCOT10 Inc.",
+        "options": {}
+      },
+      "id": "d1f43c5b-bb84-4824-bdbc-4cc95932dfff",
+      "name": "Applicant Rejection Email 1",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2592,
+        -784
+      ],
+      "webhookId": "f383d7dd-f1d2-4a14-a896-894e12b05dcc",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "xX2lLLeFAdvpJgIO",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 1. Collect application\nTriggers when an applicant submits the Jotform. Two parallel paths run: the uploaded resume is downloaded, converted to PDF and read, and the matching job description is found in Google Drive and read. Merge combines both.",
+        "height": 1104,
+        "width": 1484,
+        "color": 4
+      },
+      "id": "9bf4bbb6-827b-4648-a2c7-cea03fc4dfce",
+      "name": "Sticky Note 1 - Intake",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -1376
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. AI screening\nGemini compares the resume with the job description and scores the applicant. The result is parsed and logged to Google Sheets. An IF check then decides: qualified applicants continue, others get rejection email 1.",
+        "height": 1100,
+        "width": 1240,
+        "color": 7
+      },
+      "id": "d3305fd1-2b05-45f7-86dc-cba1da4d265d",
+      "name": "Sticky Note 2 - AI Scoring",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1488,
+        -1376
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Recruiter approval\nQualified applicants receive an acknowledgement email. The recruiter gets a Slack message with Approve / Decline buttons and the workflow waits. Decline sends rejection email 2.",
+        "height": 1096,
+        "width": 720,
+        "color": 5
+      },
+      "id": "8d096578-8be9-4993-90c1-a99656d08002",
+      "name": "Sticky Note 3 - Recruiter Approval",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2736,
+        -1376
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Initial interview\nReads the calendar, finds the first free slot and creates the Initial Interview event. After the wait, the recruiter records the result in Slack. A fail sends rejection email 3.",
+        "height": 1100,
+        "width": 1396,
+        "color": 6
+      },
+      "id": "2bc8a990-cd7b-404e-b809-a3b0ca9060b6",
+      "name": "Sticky Note 4 - Initial Interview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3472,
+        -1376
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Technical interview and final decision\nFinds a free slot and creates the Technical Skill Interview event. After the wait, the recruiter records the result in Slack. Pass appends the applicant to the final Google Sheet; fail sends the final rejection email.",
+        "height": 1096,
+        "width": 1600,
+        "color": 3
+      },
+      "id": "87181678-c829-4547-8229-c271a7df4fb8",
+      "name": "Sticky Note 5 - Technical Interview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4896,
+        -1376
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Jotform Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Convert octet-stream to pdf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert octet-stream to pdf": {
+      "main": [
+        [
+          {
+            "node": "Extract Uploaded Resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Uploaded Resume": {
+      "main": [
+        [
+          {
+            "node": "Uploaded Resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uploaded Resume": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract Job Description",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Job Description": {
+      "main": [
+        [
+          {
+            "node": "Job Description",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job Description": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Applicant Rejection Email 1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Get many events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Applicant Rejection Email 2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many events": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Set Initial Interview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Initial Interview": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Initial Interview Evaluation Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Initial Interview Evaluation Response": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Get Many Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Applicant Rejection Email 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Many Event": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Set Technical Skill Interview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Technical Skill Interview": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Technical Skill Interview Evaluation Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Technical Skill Interview Evaluation Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Technical Skill Interview Evaluation Response": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Applicant Rejection Email ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b05a2ed6-206b-486e-a191-7ad1651a214f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "edaac8a6e03f268448bd83fc71f0b48a9296b6eb0f567a493c562c26868a996c"
+  },
+  "nodeGroups": [],
+  "id": "FgB6wg1J3NM6PHWq",
+  "tags": []
+}
