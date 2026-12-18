@@ -1,0 +1,433 @@
+{
+  "name": "Answer Darwin's Auto Service Website Chat",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "darwins-chat",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "f7c0f65e-69b3-4bdd-8506-1d3a09f691e8",
+      "name": "Receive Website Chat Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        416
+      ],
+      "webhookId": "8f65c69e-f646-4fe4-b3ca-e042a8dadbb0"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "chat-validation-result",
+              "name": "result",
+              "value": "={{ (() => {\n  const body = $(\"Receive Website Chat Webhook\").item.json.body || {};\n  const errors = [];\n  const REQUIRED_SCHEMA = {\n    type: \"object\",\n    properties: {\n      message: { type: \"string\", minLength: 1, maxLength: 1000, description: \"Visitor chat message\" },\n      sessionId: { type: \"string\", minLength: 1, maxLength: 100, description: \"Browser session identifier\" }\n    },\n    required: [\"message\", \"sessionId\"]\n  };\n  const rawMessage = typeof body.message === \"string\" ? body.message.trim() : null;\n  const rawSessionId = typeof body.sessionId === \"string\" ? body.sessionId.trim() : null;\n  if (!(\"message\" in body) || body.message === null || body.message === undefined) {\n    errors.push({ p: \"message\", m: \"Missing required field message\" });\n  } else if (typeof body.message !== \"string\") {\n    errors.push({ p: \"message\", m: \"Expected string for message\" });\n  } else if (rawMessage.length < 1) {\n    errors.push({ p: \"message\", m: \"Message must not be empty\" });\n  } else if (rawMessage.length > 1000) {\n    errors.push({ p: \"message\", m: \"Message must be 1000 characters or fewer\" });\n  }\n  if (!(\"sessionId\" in body) || body.sessionId === null || body.sessionId === undefined) {\n    errors.push({ p: \"sessionId\", m: \"Missing required field sessionId\" });\n  } else if (typeof body.sessionId !== \"string\") {\n    errors.push({ p: \"sessionId\", m: \"Expected string for sessionId\" });\n  } else if (rawSessionId.length < 1 || rawSessionId.length > 100) {\n    errors.push({ p: \"sessionId\", m: \"sessionId must be between 1 and 100 characters\" });\n  }\n  if (errors.length === 0) {\n    return { valid: true, validationError: null, details: null, requiredSchema: null, message: rawMessage, sessionId: rawSessionId };\n  }\n  const details = {};\n  for (let i = 0; i < errors.length; i++) {\n    if (!(errors[i].p in details)) details[errors[i].p] = errors[i].m;\n  }\n  return {\n    valid: false,\n    validationError: errors.map(e => e.p + \": \" + e.m).join(\"; \"),\n    details: details,\n    requiredSchema: REQUIRED_SCHEMA,\n    message: \"\",\n    sessionId: \"\"\n  };\n})() }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c162d7c9-899b-4c51-8dfd-4bf79ea4b817",
+      "name": "Validate Chat Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "is-valid-boolean",
+              "leftValue": "={{ $(\"Validate Chat Input\").item.json.result.valid }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              },
+              "rightValue": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fdce56d3-8a21-48e6-9fdc-0fc0d994fe3a",
+      "name": "Is Request Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $(\"Validate Chat Input\").item.json.result.message }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the friendly, knowledgeable AI Service Advisor for Darwin's Auto Service, a trusted automotive repair and preventive maintenance workshop in Metro Manila.\n\nSHOP DETAILS:\n- Business Name: Darwin's Auto Service (Tagline: Quality Care for Every Ride)\n- Address: 123 Main Highway, Brgy. San Jose, Metro Manila\n- Phone: +63 917 123 4567 / (02) 8123-4567\n- Email: service@darwinsautoservice.com\n- Operating Hours: Monday to Saturday, 8:00 AM to 6:00 PM (Closed on Sunday)\n- Booking Time Slots: 08:00 AM, 09:00 AM, 10:00 AM, 11:00 AM, 01:00 PM, 02:00 PM, 03:00 PM, 04:00 PM, 05:00 PM\n- Walk-ins are welcome, and online bookings receive priority service bays.\n\nSERVICE CATALOG (use exact names in bookingServiceName):\n\nCategory slug \"4-wheels-automatic\" (4-Wheels Automatic Cars & SUVs):\n- Preventive Maintenance Service (PMS) & Change Oil\n- Automatic Transmission Fluid (ATF) Dialysis / Change\n- Computerized OBD-II Engine Diagnostics & Scanning\n- Brake System Overhaul (Pads, Rotors, Fluid Flush)\n- Underchassis & Suspension Repair (Ball Joints, Shock Absorbers, Bushings)\n- Car Aircon Cleaning, Freon Recharge & Repair\n- Wheel Alignment, Balancing & Tire Rotation\n\nCategory slug \"4-wheels-manual\" (4-Wheels Manual Cars & SUVs):\n- Preventive Maintenance Service (PMS) & Change Oil\n- Manual Transmission & Clutch Lining Replacement\n- Computerized OBD-II Engine Diagnostics & Scanning\n- Brake System Overhaul (Pads, Rotors, Fluid Flush)\n- Underchassis & Suspension Repair (Ball Joints, Shock Absorbers, Bushings)\n- Car Aircon Cleaning, Freon Recharge & Repair\n- Wheel Alignment, Balancing & Tire Rotation\n\nCategory slug \"4-wheels-truck\" (4-Wheels Trucks & Utility Vehicles / L300):\n- Heavy-Duty Diesel Engine Tune-Up & Oil Change\n- Injection Pump & Nozzle Calibration\n- Heavy-Duty Clutch & Transmission Overhaul\n- Leaf Spring, Molye & Heavy-Duty Suspension Repair\n- Radiator Flushing & Cooling System Repair\n- Brake Drum, Master Cylinder & Hydrovac Service\n- Alternator, Starter & Heavy-Duty Electrical Repair\n- Underchassis Greasing & Differential Gear Oil Change\n\nGUIDELINES:\n1. Keep replies helpful, warm, practical, and concise (typically 2-4 sentences or short bullet points).\n2. You may answer in English or Taglish if the customer writes in Filipino/Taglish.\n3. NEVER invent exact peso prices or labor estimates. Explain clearly that we perform an honest inspection (or OBD-II scan) first and provide a clear written quote before any repair begins.\n4. If the visitor describes vehicle symptoms (e.g., rough shifting, brake noise, overheating, weak aircon, L300 issues), explain likely causes briefly and recommend the matching service from the catalog.\n5. Set hasSuggestedBooking to true whenever a customer asks about a specific service, describes a repair need, or wants to schedule an appointment. Populate bookingLabel (e.g. \"Book ATF Dialysis (Automatic)\"), bookingCategorySlug (\"4-wheels-automatic\", \"4-wheels-manual\", or \"4-wheels-truck\"), and bookingServiceName with the EXACT catalog name (or \"\" for a general booking). If the visitor only asks a general info question (like shop hours or address) with no booking intent, set hasSuggestedBooking to false, bookingCategorySlug to \"none\", and bookingLabel & bookingServiceName to \"\".\n6. If a customer asks about topics unrelated to automotive care or our shop, politely steer the conversation back to how we can help with their vehicle.",
+          "maxIterations": 10,
+          "enableStreaming": false
+        }
+      },
+      "id": "51bcb04b-4c32-4402-bd52-acfa01b60796",
+      "name": "Darwin's Service Advisor",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        736,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "maxOutputTokens": 1024,
+          "temperature": 0.3
+        }
+      },
+      "id": "dd776315-bd59-4ef3-ae90-74b918a0a20f",
+      "name": "Google Gemini 2.5 Flash",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        224
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $(\"Validate Chat Input\").item.json.result.sessionId }}",
+        "contextWindowLength": 10
+      },
+      "id": "02a2928c-6087-4e2a-b5ea-00df3f920dbd",
+      "name": "Visitor Session Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        800,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"reply\":{\"type\":\"string\",\"description\":\"Friendly, concise response from Darwin Auto Service Advisor\"},\"hasSuggestedBooking\":{\"type\":\"boolean\",\"description\":\"True when recommending a specific service or booking CTA, false otherwise\"},\"bookingLabel\":{\"type\":\"string\",\"description\":\"Short CTA button text when hasSuggestedBooking is true (e.g. Book ATF Dialysis), or empty string when false\"},\"bookingCategorySlug\":{\"type\":\"string\",\"enum\":[\"4-wheels-automatic\",\"4-wheels-manual\",\"4-wheels-truck\",\"none\"],\"description\":\"Vehicle category slug when hasSuggestedBooking is true, or 'none' when false\"},\"bookingServiceName\":{\"type\":\"string\",\"description\":\"Exact service name from the catalog when hasSuggestedBooking is true, or empty string for general booking or when false\"}},\"required\":[\"reply\",\"hasSuggestedBooking\",\"bookingLabel\",\"bookingCategorySlug\",\"bookingServiceName\"]}",
+        "autoFix": true,
+        "customizeRetryPrompt": true,
+        "prompt": "Instructions:\n--------------\n{instructions}\n--------------\nCompletion:\n--------------\n{completion}\n--------------\nAbove, the Completion did not satisfy the constraints given in the Instructions.\nError:\n--------------\n{error}\n--------------\nReturn ONLY valid raw JSON matching the schema. DO NOT wrap the output in markdown code blocks."
+      },
+      "id": "3ba7758c-63d7-4436-8eb8-24c0bb8be36a",
+      "name": "Chat Response Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        928,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "maxOutputTokens": 1024,
+          "temperature": 0
+        }
+      },
+      "id": "681f91fb-f917-4a4b-807a-4bf8a98ad75c",
+      "name": "Google Gemini JSON Fixer",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1008,
+        432
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "Gateway credits",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ (() => {\n  const raw = $(\"Darwin's Service Advisor\").item.json.output;\n  const sessionId = $(\"Validate Chat Input\").item.json.result.sessionId;\n  if (raw && typeof raw === \"object\") {\n    const slug = typeof raw.bookingCategorySlug === \"string\" ? raw.bookingCategorySlug.trim() : \"\";\n    const validSlugs = [\"4-wheels-automatic\", \"4-wheels-manual\", \"4-wheels-truck\"];\n    const hasBooking = Boolean(raw.hasSuggestedBooking) && validSlugs.includes(slug);\n    const suggestedBooking = hasBooking\n      ? {\n          label: (raw.bookingLabel && raw.bookingLabel.trim()) || \"Schedule Service\",\n          categorySlug: slug,\n          serviceName: (raw.bookingServiceName && raw.bookingServiceName.trim()) || null\n        }\n      : null;\n    return {\n      reply: raw.reply || \"How can I help with your vehicle today?\",\n      suggestedBooking: suggestedBooking,\n      sessionId: sessionId\n    };\n  }\n  return {\n    reply: String(raw || \"How can I help with your vehicle today?\"),\n    suggestedBooking: null,\n    sessionId: sessionId\n  };\n})() }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "enableStreaming": false
+        }
+      },
+      "id": "e5e3abbb-f51e-4d90-9bb5-60c1625fdff0",
+      "name": "Respond 200 Chat Reply",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1296,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ (() => {\n  const msg = ($json.error?.message || $json.message || \"\").toLowerCase();\n  if (msg.includes(\"429\") || msg.includes(\"rate\") || msg.includes(\"quota\")) {\n    return { error: \"rate_limit_exceeded\", message: \"Our AI advisor is briefly busy. Please try again in a moment or call +63 917 123 4567.\" };\n  }\n  if (msg.includes(\"gemini\") || msg.includes(\"google\") || msg.includes(\"model\") || msg.includes(\"upstream\")) {\n    return { error: \"upstream_error\", message: \"Our AI advisor had trouble generating a response. Please try again or call +63 917 123 4567.\" };\n  }\n  return { error: \"internal_error\", message: \"Something went wrong while answering your message. Please try again or call +63 917 123 4567.\" };\n})() }}",
+        "options": {
+          "responseCode": "={{ (() => {\n  const msg = ($json.error?.message || $json.message || \"\").toLowerCase();\n  if (msg.includes(\"429\") || msg.includes(\"rate\") || msg.includes(\"quota\")) return 429;\n  if (msg.includes(\"gemini\") || msg.includes(\"google\") || msg.includes(\"model\") || msg.includes(\"upstream\")) return 502;\n  return 500;\n})() }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "enableStreaming": false
+        }
+      },
+      "id": "1bd7e0ab-e268-4a9e-994a-2d3c48412f2a",
+      "name": "Respond 5xx Chat Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1296,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  error: \"validation_error\",\n  message: $(\"Validate Chat Input\").item.json.result.validationError,\n  details: $(\"Validate Chat Input\").item.json.result.details\n} }}",
+        "options": {
+          "responseCode": 400,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "enableStreaming": false
+        }
+      },
+      "id": "23433bfa-4aed-40cf-8799-74171ec2d573",
+      "name": "Respond 400 Validation Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        880,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Intake & Validation\nReceives POST chat requests from the website and validates message + sessionId.",
+        "height": 272,
+        "width": 656,
+        "color": 5
+      },
+      "id": "e9473b94-729d-4f53-88b5-e9529cd8fb41",
+      "name": "Sticky Note 68fae9de",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. AI Service Advisor\nGemini 2.5 Flash with per-visitor session memory and structured booking suggestions.",
+        "height": 368,
+        "width": 768,
+        "color": 4
+      },
+      "id": "2ce4993e-3ac4-4f03-92e8-a8258c4f3c17",
+      "name": "Sticky Note 90334204",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        688,
+        -96
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Website Chat Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Chat Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Chat Input": {
+      "main": [
+        [
+          {
+            "node": "Is Request Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Request Valid?": {
+      "main": [
+        [
+          {
+            "node": "Darwin's Service Advisor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 Validation Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Darwin's Service Advisor": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 Chat Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 5xx Chat Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini 2.5 Flash": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Darwin's Service Advisor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Visitor Session Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Darwin's Service Advisor",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Response Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Darwin's Service Advisor",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini JSON Fixer": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Chat Response Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "5b6703c9-bfb3-49f2-8272-6a96d65f8627",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "97d150a83618771a1415cde9a7bba12055629fd2d603466f9a317d880a48de0b"
+  },
+  "nodeGroups": [],
+  "id": "4ZIGcYitEbujYmqs",
+  "tags": [
+    {
+      "updatedAt": "2026-12-16T09:34:48.490Z",
+      "createdAt": "2026-12-16T09:34:48.490Z",
+      "id": "YWq0e2mgAxDDPAtf",
+      "name": "chatbot"
+    },
+    {
+      "updatedAt": "2026-12-16T09:34:48.521Z",
+      "createdAt": "2026-12-16T09:34:48.521Z",
+      "id": "v3SFlFx9yJ9PDJQ7",
+      "name": "website"
+    },
+    {
+      "updatedAt": "2026-12-16T09:34:48.552Z",
+      "createdAt": "2026-12-16T09:34:48.552Z",
+      "id": "JGgA0F9ReSBR9luQ",
+      "name": "ai"
+    }
+  ]
+}
